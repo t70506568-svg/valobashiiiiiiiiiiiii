@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>তোমার জন্য একটা খেলা 💌</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose: #c0445a;
+    --rose-light: #f7d6dc;
+    --rose-dark: #7a1f30;
+    --gold: #c9a84c;
+    --cream: #fdf6ef;
+    --ink: #1a0a0f;
+    --soft: #8a6070;
+  }
+
+  body {
+    font-family: 'Hind Siliguri', sans-serif;
+    background: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--ink);
+  }
+
+  /* ── PARTICLES ── */
+  #particles {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .petal {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50% 0 50% 0;
+    opacity: 0;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 0.7; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── SCREEN SYSTEM ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 10;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .screen.hidden {
+    opacity: 0; pointer-events: none; transform: scale(0.96);
+  }
+
+  /* ── INTRO SCREEN ── */
+  #screen-intro {
+    background: linear-gradient(160deg, #1a0a0f 0%, #3d1220 50%, #1a0a0f 100%);
+  }
+  #screen-intro h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    color: var(--gold);
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+    animation: fadeUp 1s 0.3s both;
+  }
+  #screen-intro p {
+    color: #e8c4cc;
+    text-align: center;
+    font-size: 1.1rem;
+    max-width: 380px;
+    line-height: 1.7;
+    animation: fadeUp 1s 0.7s both;
+  }
+  .btn-start {
+    margin-top: 2.5rem;
+    padding: 0.9rem 2.8rem;
+    background: var(--gold);
+    color: #1a0a0f;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    animation: fadeUp 1s 1.1s both;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-start:hover { transform: scale(1.06); box-shadow: 0 8px 30px rgba(201,168,76,0.4); }
+
+  /* ── GAME SCREEN ── */
+  #screen-game { background: var(--cream); }
+
+  .game-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .game-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--rose-dark);
+  }
+  .game-header p {
+    color: var(--soft);
+    font-size: 0.9rem;
+    margin-top: 0.3rem;
+  }
+
+  /* Score bar */
+  .scorebar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    background: white;
+    border: 1.5px solid var(--rose-light);
+    border-radius: 50px;
+    padding: 0.6rem 1.8rem;
+    box-shadow: 0 4px 20px rgba(192,68,90,0.08);
+  }
+  .score-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .score-label { font-size: 0.72rem; color: var(--soft); text-transform: uppercase; letter-spacing: 0.08em; }
+  .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--rose);
+    min-width: 30px;
+    text-align: center;
+    transition: transform 0.3s;
+  }
+  .score-num.pop { animation: pop 0.35s ease; }
+  .score-divider { color: var(--rose-light); font-size: 1.5rem; }
+
+  /* Progress hearts */
+  .progress-hearts {
+    display: flex; gap: 5px; margin-bottom: 1.5rem; flex-wrap: wrap; justify-content: center;
+  }
+  .heart-dot {
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    filter: grayscale(1) opacity(0.3);
+    transition: filter 0.5s, transform 0.4s;
+  }
+  .heart-dot.won {
+    filter: grayscale(0) opacity(1);
+    animation: heartBeat 0.5s ease;
+  }
+
+  /* Board */
+  .board-wrap {
+    position: relative;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 10px;
+  }
+  .cell {
+    width: 100px; height: 100px;
+    background: white;
+    border: 2px solid var(--rose-light);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.6rem;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 2px 12px rgba(192,68,90,0.05);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .cell:not(.taken):hover {
+    border-color: var(--rose);
+    transform: scale(1.06);
+    box-shadow: 0 6px 20px rgba(192,68,90,0.18);
+  }
+  .cell.taken { cursor: default; }
+  .cell .mark {
+    display: block;
+    animation: markIn 0.25s cubic-bezier(.3,1.5,.6,1) both;
+  }
+  .cell.winning {
+    background: var(--rose-light);
+    border-color: var(--rose);
+    animation: winCell 0.6s ease both;
+  }
+
+  .status-msg {
+    text-align: center;
+    min-height: 1.6rem;
+    font-size: 0.95rem;
+    color: var(--soft);
+    margin-top: 1.2rem;
+    font-style: italic;
+    transition: opacity 0.3s;
+  }
+
+  /* ── LETTER SCREEN ── */
+  #screen-letter {
+    background: #1a0a0f;
+    padding: 3rem 1.5rem;
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    z-index: 10;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .envelope-wrap {
+    perspective: 1000px;
+  }
+  .envelope {
+    width: min(420px, 90vw);
+    animation: envelopeReveal 1.5s cubic-bezier(.2,1,.3,1) both;
+  }
+  @keyframes envelopeReveal {
+    from { transform: scale(0.3) rotateY(90deg); opacity: 0; }
+    to   { transform: scale(1) rotateY(0deg);   opacity: 1; }
+  }
+
+  .letter-card {
+    background: #fdf6ef;
+    border-radius: 20px;
+    padding: 2.5rem 2.5rem 2rem;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+  .letter-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: 
+      radial-gradient(ellipse at 10% 10%, rgba(192,68,90,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 90% 90%, rgba(201,168,76,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .letter-deco {
+    text-align: center;
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    animation: fadeUp 0.7s 1.5s both;
+  }
+  .letter-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-style: italic;
+    color: var(--rose-dark);
+    text-align: center;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.7s 1.7s both;
+  }
+  .letter-body {
+    font-size: 1.13rem;
+    line-height: 2;
+    color: #3d1220;
+    position: relative;
+    z-index: 1;
+  }
+  .letter-body p {
+    margin-bottom: 1rem;
+    animation: fadeUp 0.6s both;
+  }
+  .letter-body p:nth-child(1) { animation-delay: 1.9s; }
+  .letter-body p:nth-child(2) { animation-delay: 2.2s; }
+  .letter-body p:nth-child(3) { animation-delay: 2.5s; }
+  .letter-body p:nth-child(4) { animation-delay: 2.8s; }
+  .letter-body p:nth-child(5) { animation-delay: 3.1s; }
+  .letter-body p:nth-child(6) { animation-delay: 3.4s; }
+  .letter-body p:nth-child(7) { animation-delay: 3.7s; }
+  .letter-sign {
+    text-align: right;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.4rem;
+    color: var(--rose);
+    margin-top: 1.5rem;
+    animation: fadeUp 0.6s 3.1s both;
+  }
+  .letter-gold-line {
+    width: 60px; height: 2px;
+    background: var(--gold);
+    margin: 1.2rem auto;
+    border-radius: 2px;
+    animation: fadeUp 0.6s 1.6s both;
+  }
+
+  /* confetti rain */
+  .confetti-piece {
+    position: fixed;
+    width: 10px; height: 10px;
+    top: -20px;
+    animation: confettiFall linear both;
+    pointer-events: none;
+    z-index: 100;
+    border-radius: 2px;
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,10,15,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 50;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: white;
+    border-radius: 20px;
+    padding: 2rem 2.5rem;
+    text-align: center;
+    max-width: 320px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    transform: scale(0.85);
+    transition: transform 0.35s cubic-bezier(.3,1.4,.5,1);
+  }
+  .modal-overlay.active .modal-box { transform: scale(1); }
+  .modal-emoji { font-size: 3rem; margin-bottom: 0.5rem; }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--rose-dark);
+    margin-bottom: 0.5rem;
+  }
+  .modal-sub { color: var(--soft); font-size: 0.9rem; margin-bottom: 1.4rem; }
+  .modal-btn {
+    padding: 0.7rem 2rem;
+    background: var(--rose);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .modal-btn:hover { transform: scale(1.05); }
+
+  /* ── AI THINKING ── */
+  .thinking-dots {
+    display: inline-flex; gap: 4px; align-items: center;
+  }
+  .thinking-dots span {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--rose);
+    animation: dot-pulse 1.2s ease infinite;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-pulse {
+    0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ── KEYFRAMES ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.4); }
+    100% { transform: scale(1); }
+  }
+  @keyframes heartBeat {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.5); }
+    60%  { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+  @keyframes markIn {
+    from { transform: scale(0) rotate(-20deg); opacity: 0; }
+    to   { transform: scale(1) rotate(0deg);   opacity: 1; }
+  }
+  @keyframes winCell {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+  @keyframes slideRight {
+    from { transform: translateX(-30px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PETALS -->
+<div id="particles"></div>
+
+<!-- ═══════════════ INTRO ═══════════════ -->
+<div class="screen" id="screen-intro">
+  <div style="position:relative;z-index:1;text-align:center;padding:2rem;">
+    <div style="font-size:3rem;margin-bottom:1rem;animation:fadeUp 1s 0s both;">🌹</div>
+    <h1>হেই জয়া,<br><em style="font-style:italic;">তোমার জন্য একটা ছোট্ট চমক আছে...</em></h1>
+    <p>তবে আগে সেটা অর্জন করতে হবে।<br>আমাকে Tic Tac Toe তে <strong style="color:var(--gold);">৩ বার</strong> হারাও, তারপর দেখো কী অপেক্ষা করছে। 💌</p>
+    <button class="btn-start" onclick="startGame()">খেলা শুরু করো ✨</button>
+  </div>
+</div>
+
+<!-- ═══════════════ GAME ═══════════════ -->
+<div class="screen hidden" id="screen-game">
+  <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;">
+
+    <div class="game-header">
+      <h2>টিক ট্যাক টো 🎮</h2>
+      <p>চমক পেতে <strong>৩টা খেলা</strong> জিততে হবে</p>
+    </div>
+
+    <div class="scorebar">
+      <div class="score-item">
+        <span class="score-label">তুমি (❤️)</span>
+        <span class="score-num" id="score-you">0</span>
+      </div>
+      <span class="score-divider">|</span>
+      <div class="score-item">
+        <span class="score-label">লক্ষ্য</span>
+        <span class="score-num" style="color:var(--gold)">৩</span>
+      </div>
+      <span class="score-divider">|</span>
+      <div class="score-item">
+        <span class="score-label">AI (🤖)</span>
+        <span class="score-num" id="score-ai">0</span>
+      </div>
+    </div>
+
+    <div class="progress-hearts" id="progress-hearts"></div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="status-msg" id="status-msg">তোমার পালা — তুমি ❤️</div>
+  </div>
+</div>
+
+<!-- ═══════════════ LETTER ═══════════════ -->
+<div class="screen hidden" id="screen-letter">
+  <div style="width:100%;max-width:520px;padding:2rem 1.2rem 3rem;margin:0 auto;">
+    <div class="letter-card">
+      <div class="letter-deco">💌</div>
+      <div class="letter-gold-line"></div>
+      <div class="letter-title">আমার জয়ার জন্য</div>
+      <div class="letter-body">
+
+        <p>জয়া,</p>
+
+        <p>জানি না তুমি এই চিঠিটা পড়ার সময় কেমন অনুভব করবে। হয়তো একটু হাসবে, হয়তো চোখ পানি হয়ে যাবে। কিন্তু আমি চাই তুমি জানো — এই কয়েকটা লাইন লেখার আগে আমি অনেকক্ষণ বসেছিলাম, ভেবেছিলাম কীভাবে বলব। কারণ তোমাকে নিয়ে যা অনুভব করি, সেটা কোনো সাধারণ কথায় ধরা যায় না।</p>
+
+        <p>তুমি জানো, আমি খুব একটা কথা বলতে পারি না। মুখে যা আসে তা বলি । তাই সারাদিন বসে কোড লিখলাম, একটা ছোট্ট গেম বানালাম — শুধু তোমার জন্য। এই গেমটা তোমাকে কষ্ট দেওয়ার জন্য না, বরং তোমাকে বলার একটা ছলনা — যে তুমি যতবারই হারো, আমি তোমার পাশে আছি। আর যখন জিতবে, সেই জয়টা আমার হৃদয়ে সবচেয়ে বেশি লাগে।</p>
+
+        <p>তোমার সাথে থাকলে মনে হয় সময়টা একটু ধীরে চলে। তোমার কথা বলার ভঙ্গি, তোমার হাসির শব্দ, তুমি যখন বিরক্ত হয়ে মুখ ঘুরিয়ে নাও — সব কিছুই আমার কাছে অসম্ভব রকম সুন্দর। তুমি হয়তো ভাবো তুমি সাধারণ। কিন্তু আমার চোখে তুমি সেই মানুষ যাকে দেখলে বুকের ভেতরে কিছু একটা নড়ে ওঠে।</p>
+
+        <p>আমি কখনো ভালো কবিতা লিখতে পারি না, গান গাইতে পারি না, ফুল দিয়ে সাজাতেও জানি না। কিন্তু এইটুকু পারি — তোমাকে ভালোবাসতে পারি। সেটা হয়তো বড় কিছু না। তবে আমার কাছে এটাই সবচেয়ে সত্যিকারের কাজ যেটা আমি করি প্রতিদিন।</p>
+
+        <p>যতদিন থাকবে, আমার পাশে থেকো। আর যদি কোনোদিন কষ্ট পাও, মনে রেখো — একটা মানুষ আছে যে শুধু তোমার কথা ভেবে ঘুমাতে পারে না। 🌙</p>
+
+        <p style="margin-top:1.5rem;">তোমাকে অনেক ভালোবাসি, জয়া। 🌹</p>
+
+      </div>
+      <div class="letter-sign">— সাঈদ 💛</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-emoji" id="modal-emoji">🎉</div>
+    <div class="modal-title" id="modal-title">জিতে গেছ!</div>
+    <div class="modal-sub" id="modal-sub">এগিয়ে যাও!</div>
+    <button class="modal-btn" id="modal-btn" onclick="nextRound()">পরের রাউন্ড →</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const WINS_NEEDED = 3;
+let playerWins = 0;
+let aiWins = 0;
+let board = Array(9).fill(null);
+let playerTurn = true;
+let gameActive = false;
+
+const WIN_COMBOS = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+// ── PETALS ──
+function spawnPetals() {
+  const colors = ['#f7a8b8','#e8c4cc','#f7d6dc','#c0445a','#e9879a'];
+  setInterval(() => {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration = (6 + Math.random() * 8) + 's';
+    p.style.animationDelay = Math.random() * 2 + 's';
+    p.style.width = p.style.height = (6 + Math.random() * 8) + 'px';
+    document.getElementById('particles').appendChild(p);
+    setTimeout(() => p.remove(), 16000);
+  }, 400);
+}
+spawnPetals();
+
+// ── SCREENS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function startGame() {
+  buildHearts();
+  buildBoard();
+  showScreen('screen-game');
+  newRound();
+}
+
+// ── HEARTS ──
+function buildHearts() {
+  const hc = document.getElementById('progress-hearts');
+  hc.innerHTML = '';
+  for (let i = 0; i < WINS_NEEDED; i++) {
+    const d = document.createElement('div');
+    d.className = 'heart-dot';
+    d.id = 'heart-' + i;
+    d.textContent = '❤️';
+    hc.appendChild(d);
+  }
+}
+function updateHearts() {
+  for (let i = 0; i < WINS_NEEDED; i++) {
+    const h = document.getElementById('heart-' + i);
+    if (i < playerWins) h.classList.add('won');
+  }
+}
+
+// ── BOARD ──
+function buildBoard() {
+  const b = document.getElementById('board');
+  b.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.i = i;
+    c.onclick = () => playerMove(i);
+    b.appendChild(c);
+  }
+}
+
+function newRound() {
+  board = Array(9).fill(null);
+  playerTurn = true;
+  gameActive = true;
+  buildBoard();
+  setStatus('তোমার পালা — তুমি ❤️');
+}
+
+function setStatus(msg, thinking = false) {
+  const el = document.getElementById('status-msg');
+  if (thinking) {
+    el.innerHTML = 'AI ভাবছে <span class="thinking-dots"><span></span><span></span><span></span></span>';
+  } else {
+    el.textContent = msg;
+  }
+}
+
+// ── PLAYER MOVE ──
+function playerMove(i) {
+  if (!gameActive || !playerTurn || board[i]) return;
+  board[i] = 'P';
+  renderCell(i, '❤️');
+  const result = checkResult();
+  if (result) { handleResult(result); return; }
+  playerTurn = false;
+  setStatus('', true);
+  setTimeout(aiMove, 700 + Math.random() * 400);
+}
+
+// ── AI (hard minimax) ──
+function aiMove() {
+  const move = getBestMove();
+  board[move] = 'A';
+  renderCell(move, '🤖');
+  const result = checkResult();
+  if (result) { handleResult(result); return; }
+  playerTurn = true;
+  setStatus('তোমার পালা — তুমি ❤️');
+}
+
+function getBestMove() {
+  const empty = board.map((v,i) => v ? null : i).filter(i => i !== null);
+
+  // 1. Always take winning move if available
+  for (const i of empty) {
+    board[i] = 'A';
+    if (checkWinner(board)) { board[i] = null; return i; }
+    board[i] = null;
+  }
+
+  // 2. Always block player's immediate winning move
+  for (const i of empty) {
+    board[i] = 'P';
+    if (checkWinner(board)) { board[i] = null; return i; }
+    board[i] = null;
+  }
+
+  // 3. 40% chance to make a random mistake (gives player real winning chances)
+  if (Math.random() < 0.40) {
+    return empty[Math.floor(Math.random() * empty.length)];
+  }
+
+  // 4. Otherwise play strategically (center > corners > sides)
+  const preferred = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+  for (const i of preferred) {
+    if (empty.includes(i)) return i;
+  }
+  return empty[0];
+}
+
+function minimax(b, depth, isMax, alpha, beta) {
+  const r = checkWinner(b);
+  if (r === 'A') return 10 - depth;
+  if (r === 'P') return depth - 10;
+  if (b.every(x => x)) return 0;
+  if (isMax) {
+    let best = -Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (!b[i]) {
+        b[i] = 'A';
+        best = Math.max(best, minimax(b, depth+1, false, alpha, beta));
+        b[i] = null;
+        alpha = Math.max(alpha, best);
+        if (beta <= alpha) break;
+      }
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (!b[i]) {
+        b[i] = 'P';
+        best = Math.min(best, minimax(b, depth+1, true, alpha, beta));
+        b[i] = null;
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+    }
+    return best;
+  }
+}
+
+function checkWinner(b) {
+  for (const [a,c,d] of WIN_COMBOS) {
+    if (b[a] && b[a] === b[c] && b[c] === b[d]) return b[a];
+  }
+  return null;
+}
+
+function checkResult() {
+  const winner = checkWinner(board);
+  if (winner) {
+    const combo = WIN_COMBOS.find(([a,c,d]) => board[a] && board[a]===board[c] && board[c]===board[d]);
+    combo.forEach(i => document.querySelectorAll('.cell')[i].classList.add('winning'));
+    return winner === 'P' ? 'player' : 'ai';
+  }
+  if (board.every(x => x)) return 'draw';
+  return null;
+}
+
+function renderCell(i, mark) {
+  const cells = document.querySelectorAll('.cell');
+  cells[i].classList.add('taken');
+  cells[i].innerHTML = `<span class="mark">${mark}</span>`;
+}
+
+// ── RESULT ──
+function handleResult(result) {
+  gameActive = false;
+  setTimeout(() => {
+    if (result === 'player') {
+      playerWins++;
+      updateScore('you');
+      updateHearts();
+      if (playerWins >= WINS_NEEDED) {
+        setTimeout(revealLetter, 600);
+        return;
+      }
+      showModal('🎉', 'জিতে গেছ!', `${playerWins}/৩ জয় হয়েছে!`, 'পরের রাউন্ড →', false);
+    } else if (result === 'ai') {
+      aiWins++;
+      updateScore('ai');
+      showModal('🤖', 'AI জিতে গেছে!', 'হাল ছেড়ো না! আবার চেষ্টা করো 💪', 'আবার চেষ্টা →', false);
+    } else {
+      showModal('🤝', 'ড্র হয়ে গেছে!', 'এত কাছে ছিলে! আবার খেলো?', 'আবার খেলো →', false);
+    }
+  }, 600);
+}
+
+function updateScore(who) {
+  const id = 'score-' + who;
+  const el = document.getElementById(id);
+  el.textContent = who === 'you' ? playerWins : aiWins;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
+// ── MODAL ──
+function showModal(emoji, title, sub, btn, isReveal) {
+  document.getElementById('modal-emoji').textContent = emoji;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-sub').textContent = sub;
+  document.getElementById('modal-btn').textContent = btn;
+  document.getElementById('modal').classList.add('active');
+}
+
+function nextRound() {
+  document.getElementById('modal').classList.remove('active');
+  newRound();
+}
+
+// ── LETTER REVEAL ──
+function revealLetter() {
+  spawnConfetti();
+  setTimeout(() => showScreen('screen-letter'), 800);
+}
+
+function spawnConfetti() {
+  const colors = ['#c0445a','#c9a84c','#f7a8b8','#e8c4cc','#7a1f30','#fdf6ef'];
+  for (let i = 0; i < 80; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+      c.style.animationDelay = Math.random() * 1.5 + 's';
+      c.style.width = c.style.height = (8 + Math.random() * 8) + 'px';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 6000);
+    }, Math.random() * 1000);
+  }
+}
+</script>
+</body>
+</html>
